@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 
 from tool.fx_modules import compose
 from tool.fx_rbxmx import export_rbxmx
-from tool.fx_warnings import validation_warnings
+from tool.fx_warnings import beam_join_warnings, validation_warnings
 
 
 class BeamJoinTests(unittest.TestCase):
@@ -27,8 +27,16 @@ class BeamJoinTests(unittest.TestCase):
         incoming, outgoing = [node for node in project["nodes"] if node["class"] == "Beam"]
         outgoing["properties"]["Attachment0"] = incoming["properties"]["Attachment1"]
         outgoing["properties"]["Width0"] = 0.1
+        outgoing["properties"]["TextureLength"] = 1.5
         warnings = validation_warnings(project, assets={})
         self.assertEqual([warning["code"] for warning in warnings], ["beam_join"])
         self.assertIn("Width1/Width0", warnings[0]["message"])
         self.assertIn("texture", warnings[0]["message"])
         self.assertEqual(outgoing["properties"]["Width0"], 0.1)
+
+    def test_integer_repeats_and_matching_endpoints_are_accepted(self):
+        project = compose({"blocks": [{"block": "arc"}, {"block": "arc"}]})
+        incoming, outgoing = [node for node in project["nodes"] if node["class"] == "Beam"]
+        outgoing["properties"]["Attachment0"] = incoming["properties"]["Attachment1"]
+        outgoing["properties"]["TextureLength"] = 2
+        self.assertEqual(list(beam_join_warnings(project)), [])
