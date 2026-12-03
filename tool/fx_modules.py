@@ -176,22 +176,41 @@ def arc(b: Block) -> None:
     axis0 = [math.cos(theta) * dv + math.sin(theta) * uv for dv, uv in zip(d, up)]
     axis1 = [math.cos(theta) * dv - math.sin(theta) * uv for dv, uv in zip(d, up)]
 
-    def secondary(axis: list[float]) -> list[float]:
-        k = sum(a * u for a, u in zip(axis, up))
-        v = [u - a * k for a, u in zip(axis, up)]
+    handles = [length * bend, length * bend]
+    reference0 = reference1 = up
+    points = p.get("control_points")
+    if "control_points" in p:
+        if (not isinstance(points, list) or len(points) != 4
+                or any(not isinstance(point, list) or len(point) != 3 for point in points)):
+            raise ValueError("control_points : quatre points [x,y,z] relatifs requis")
+        start, first, last, end = [[float(v) for v in point] for point in points]
+        if not all(math.isfinite(v) for point in (start, first, last, end) for v in point):
+            raise ValueError("control_points : coordonnées finies requises")
+        tangent0 = [v - a for a, v in zip(start, first)]
+        tangent1 = [v - a for a, v in zip(last, end)]
+        handles = [math.hypot(*tangent0), math.hypot(*tangent1)]
+        axis0, axis1 = [[v / size for v in tangent] if size else [1, 0, 0]
+                        for tangent, size in zip((tangent0, tangent1), handles)]
+        reference0, reference1 = [min(([1, 0, 0], [0, 1, 0], [0, 0, 1]),
+                                      key=lambda ref: abs(sum(a * r for a, r in zip(axis, ref))))
+                                  for axis in (axis0, axis1)]
+
+    def secondary(axis: list[float], reference: list[float]) -> list[float]:
+        k = sum(a * u for a, u in zip(axis, reference))
+        v = [u - a * k for a, u in zip(axis, reference)]
         n = math.sqrt(sum(x * x for x in v)) or 1.0
         return [_r(x / n) for x in v]
 
     root = b.anchor()
-    a0 = b.point(root, "depart", start, Axis=[_r(v) for v in axis0], SecondaryAxis=secondary(axis0))
-    a1 = b.point(root, "arrivee", end, Axis=[_r(v) for v in axis1], SecondaryAxis=secondary(axis1))
+    a0 = b.point(root, "depart", start, Axis=[_r(v) for v in axis0], SecondaryAxis=secondary(axis0, reference0))
+    a1 = b.point(root, "arrivee", end, Axis=[_r(v) for v in axis1], SecondaryAxis=secondary(axis1, reference1))
     lightning = p.get("style") == "lightning"
     duration = float(p.get("duration", 0.6))
     width = (1.2 if lightning else 1.8) * s
     b.node("faisceau", "Beam", "Éclair" if lightning else "Arc d’énergie", root, {
         "Attachment0": a0, "Attachment1": a1, "Texture": LIGHTNING_BEAM if lightning else ENERGY_BEAM, "LightEmission": 1,
         "Brightness": _r(2 * p["intensity"]), "Color": colors(color, _color(p.get("color2"), color)), "FaceCamera": True,
-        "Segments": 30, "Width0": _r(width), "Width1": _r(width), "CurveSize0": _r(length * 0.5 * bend * 2), "CurveSize1": _r(length * 0.5 * bend * 2),
+        "Segments": 30, "Width0": _r(width), "Width1": _r(width), "CurveSize0": _r(handles[0]), "CurveSize1": _r(handles[1]),
         "TextureSpeed": 3 if lightning else 1.5, "TextureLength": 1, "TextureMode": "Stretch",
         "Transparency": seq((0, 1), (0.12, 0), (0.88, 0), (1, 1))}, b.window(p["at"], duration))
 
@@ -272,8 +291,9 @@ BLOCKS: dict[str, dict[str, Any]] = {
               "params": {"color": "couleur", "color2": "couleur de fin", "intensity": "nombre de bouffées (×10)"}},
     "slash": {"title": "Slash", "build": slash, "description": "Croissant tranchant qui s’ouvre et tourne, avec un halo coloré.",
               "params": {"color": "couleur", "angle": "rotation de départ en degrés"}},
-    "arc": {"title": "Arc", "build": arc, "description": "Beam courbé entre deux points : énergie (style energy) ou éclair (style lightning).",
+    "arc": {"title": "Arc", "build": arc, "description": "Un Beam Roblox continu pour un arc d’énergie ou un éclair, sans jonction entre objets.",
             "params": {"start": "départ relatif [x,y,z]", "end": "arrivée relative [x,y,z]", "bend": "courbure (0 = droit)",
+                       "control_points": "4 points Bézier locaux [départ, contrôle1, contrôle2, arrivée] ; remplace start/end/bend",
                        "style": "energy ou lightning", "duration": "durée en s", "color": "couleur", "color2": "couleur à l’arrivée"}},
     "swipe": {"title": "Traînée", "build": swipe, "description": "Trail porté par un support qui décrit un demi-cercle (coup d’épée, balayage).",
               "params": {"duration": "durée du geste en s", "color": "couleur", "color2": "couleur de fin"}},

@@ -32,7 +32,9 @@ def file_sha(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def selected_files(root: Path, runtime: Path, include_user_data: bool):
+def selected_files(root: Path, runtime: Path, include_user_data: bool, license_public_key: Path | None = None):
+    if license_public_key is not None and include_user_data:
+        raise ValueError("A commercial package cannot include personal projects or settings")
     names = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).decode("utf-8").split("\0")
     result = {}
     for name in filter(None, names):
@@ -63,9 +65,18 @@ def selected_files(root: Path, runtime: Path, include_user_data: bool):
     for path in runtime.rglob("*"):
         if path.is_file():
             result["_runtime/" + path.relative_to(runtime).as_posix()] = path
+    result.pop("license-public.key", None)
+    if license_public_key is not None:
+        if license_public_key.stat().st_size != 32:
+            raise ValueError("An Ed25519 public key must have exactly 32 bytes")
+        for component in ("tool/fx_license.py", "editor/license.html", "editor/license.js"):
+            if component not in result:
+                raise ValueError(f"License component is missing or untracked: {component}")
+        result["license-public.key"] = license_public_key
     clean = {}
     for name, path in result.items():
-        if any(part in SKIP_PARTS for part in Path(name).parts) or path.suffix.lower() in {".pyc", ".pyo", ".log", ".lock", ".tmp", ".bak"}:
+        if (any(part in SKIP_PARTS for part in Path(name).parts) or path.name.casefold() == "license-signing.pem"
+                or path.suffix.lower() in {".pyc", ".pyo", ".log", ".lock", ".tmp", ".bak"}):
             continue
         if path.suffix.lower() in MODEL_SUFFIXES:
             raise ValueError(f"Unexpected model weights excluded from app package: {name}")
@@ -78,7 +89,9 @@ def selected_files(root: Path, runtime: Path, include_user_data: bool):
     return dict(sorted(clean.items()))
 
 
-def build_payload(root: Path, runtime: Path, destination: Path, include_user_data: bool, reuse: bool = False):
+def build_payload(root: Path, runtime: Path, destination: Path, include_user_data: bool, reuse: bool = False,
+                  license_public_key: Path | None = None):
+    files = selected_files(root, runtime, include_user_data, license_public_key)
     if destination.exists():
         if not reuse:
             raise ValueError("Payload archive exists. Choose a new path or use --reuse-payload to validate and reuse it.")
@@ -89,15 +102,13 @@ def build_payload(root: Path, runtime: Path, destination: Path, include_user_dat
         commit = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
         if data.get("commit") != commit or data.get("private_user_data_included") != include_user_data:
             raise ValueError("Existing payload belongs to another app revision or privacy selection")
-        current = selected_files(root, runtime, include_user_data)
         captured = {row["path"]: row for row in data["files"]}
-        if set(current) != set(captured):
+        if set(files) != set(captured):
             raise ValueError("App/runtime file list changed after the payload was built")
-        for name, path in current.items():
+        for name, path in files.items():
             if path.stat().st_size != captured[name]["bytes"] or file_sha(path) != captured[name]["sha256"]:
                 raise ValueError(f"App/runtime file changed after the payload was built: {name}")
         return data
-    files = selected_files(root, runtime, include_user_data)
     commit = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
     manifest = {"format": 1, "application": "Dataky FX Studio", "commit": commit,
                 "created_at": datetime.now(timezone.utc).isoformat(), "private_user_data_included": include_user_data, "files": []}
@@ -124,16 +135,23 @@ def main():
     parser.add_argument("--include-user-data", action="store_true")
     parser.add_argument("--reuse-payload", action="store_true", help="Validate existing payload against every app/runtime file before reusing")
     parser.add_argument("--compiler", type=Path)
+    parser.add_argument("--license-public-key", type=Path, help="Require a signed activation in this package")
     args = parser.parse_args()
     root, runtime, output = args.root.resolve(), args.runtime.resolve(), args.out.resolve()
     if output.exists():
         raise ValueError("Output exists; choose a new package path")
     if not runtime.is_dir() or runtime.is_relative_to(root):
         raise ValueError("Staged runtime must be a separate directory outside the app checkout")
+    license_public_key = args.license_public_key.resolve() if args.license_public_key else None
+    if license_public_key is not None:
+        subprocess.run([str(runtime / "python/python.exe"), "-c",
+                        "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; "
+                        "key = Ed25519PrivateKey.generate(); key.public_key().verify(key.sign(b'test'), b'test')"],
+                       check=True)
     payload = args.payload_zip.resolve() if args.payload_zip else output.with_suffix(".payload.zip")
     compiler = args.compiler or Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     output.parent.mkdir(parents=True, exist_ok=True)
-    manifest = build_payload(root, runtime, payload, args.include_user_data, args.reuse_payload)
+    manifest = build_payload(root, runtime, payload, args.include_user_data, args.reuse_payload, license_public_key)
     payload_hash = bytes.fromhex(file_sha(payload))
     with tempfile.TemporaryDirectory(prefix="dataky-bootstrap-build-") as temporary:
         stub = Path(temporary) / "bootstrap.exe"

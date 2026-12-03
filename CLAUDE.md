@@ -1,4 +1,4 @@
-# Dataky FX Studio guide for Claude
+# Dataky FX Studio MCP guide
 
 For character auras, Blessings, Shiny variants, and Beam interaction rings for NPCs or zones, use the four-layer workflow, Studio-verified Beam math, and Python texture generation in the [Auras & Blessings skill](./skills/datakyfx-auras/SKILL.md). It covers `--bloom`, `--tex-map`, `recolor`, and `prewarm`.
 
@@ -30,6 +30,18 @@ The repository represents Roblox VFX as JSON recipes, previews them in the brows
 5. **Validate, save, and export.** Run `python tool/fx.py validate recette.json`, then `python tool/fx.py save recette.json` to make the project visible in the editor. Run `python tool/fx.py export recette.json --format rbxmx` and drag the result into Studio. For a model named `MyEffect`, call `require(workspace.MyEffect.DatakyFX).play()` to play it. `--format lua` produces a standalone ModuleScript that builds the effect itself.
 
 A recipe can be a JSON file or the ID of a saved project in `editor/projects/`. Claude Code discovers the same MCP tools through `.mcp.json`, which runs `python tool/fx_mcp.py`. For Claude Desktop, use **INSTALLER_CLAUDE_DESKTOP.bat**.
+
+For another MCP client, choose **stdio** and configure Python with the full path to `tool/fx_mcp.py` as its argument. Use the bundled `_runtime/python/python.exe` in the standalone Windows package. Editions that require activation share the editor’s saved license with MCP and the CLI.
+
+### Make a continuous Beam
+
+Use the `arc` block for a ribbon that fits on one cubic curve. The four local `control_points` set the start, the first handle, the second handle, and the end of one native Beam.
+
+```json
+{"name":"Continuous arc","blocks":[{"block":"arc","position":[0,3,0],"control_points":[[-4,0,0],[-4,5,0],[1,-3,0],[4,0,0]]}]}
+```
+
+For a ring, spiral, or complex path, use the existing `circle_beam`, `helix_ribbon`, or `spline_ribbon` builder. When joining Beams by hand, share the Attachment, align the tangents, and match the width, colour, and opacity at the join. Keep texture repeats and speed consistent across sections. `validate_effect` reports potential `beam_join` issues for pairs that share an Attachment. Check the join from the gameplay camera after import. [Roblox Beam API](https://create.roblox.com/docs/reference/engine/classes/Beam)
 
 ## Test manually in Free mode
 

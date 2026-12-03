@@ -1,6 +1,6 @@
 """Dataky FX Studio: local editor, validated recipes and native Studio bridge.
 
-Uses Python's standard library only. Binds exclusively to IPv4 loopback. The
+Uses Python's standard library for the public edition. Binds to IPv4 loopback. The
 browser edits JSON; the bridge executes the fixed native runtime, never code
 supplied by a project. Run: python tool/fx_server.py [--no-browser] [--port 48754].
 """
@@ -26,8 +26,10 @@ import webbrowser
 import zlib
 
 if __package__:
+    from .fx_license import License, LicenseError, MAX_CODE
     from .fx_schema import SCHEMA, ValidationError, identifier, number, text, validate_project
 else:
+    from fx_license import License, LicenseError, MAX_CODE
     from fx_schema import SCHEMA, ValidationError, identifier, number, text, validate_project
 
 APP = "Dataky FX Studio"
@@ -162,6 +164,7 @@ class FXServer(ThreadingHTTPServer):
         if address[0] != "127.0.0.1":
             raise ValueError("Dataky FX Studio accepte uniquement 127.0.0.1")
         self.library = Path(library).resolve()
+        self.license = License(self.library)
         self.editor = self.library / "editor"
         self.projects = self.editor / "projects"
         self.snapshots = self.editor / "snapshots"
@@ -376,6 +379,26 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(parsed.path)
         if "\x00" in path or "\\" in path:
             raise APIError(403, "Chemin interdit")
+        status = self.server.license.status()
+        if status["required"]:
+            if self.command == "POST" and path == "/api/license":
+                try:
+                    self.server.license.activate(self.read_json(limit=MAX_CODE + 256).get("key"))
+                except LicenseError as exc:
+                    raise APIError(400, str(exc)) from exc
+                self.send_json({"active": True})
+                return
+            if self.command == "GET" and path == "/license.js":
+                self.file(self.server.editor / "license.js")
+                return
+            if not status["active"]:
+                if self.command == "GET" and path in {"/", "/index.html"}:
+                    self.file(self.server.editor / "license.html")
+                    return
+                if self.command == "GET" and path == "/api/status":
+                    self.send_json({"app": APP, "library": str(self.server.library), "license": status})
+                    return
+                raise APIError(403, status["error"])
         if self.command == "GET":
             self.get(path, parse_qs(parsed.query))
         elif self.command == "POST":

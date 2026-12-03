@@ -27,3 +27,19 @@ If the editor is already open for this copy, the update waits until you close it
 The first launch of a new standalone executable copies missing personal files from a previous prepared installation, preferring the one currently open. Existing files and originals are preserved. The `--self-test` option skips this copy.
 
 Pass `--include-user-data` to include the current installation’s personal projects and media in a private build. That private build stays local. The repository tracks the build sources and the small launcher.
+
+## Offline activation
+
+Pass `--license-public-key PUBLIC_KEY_PATH` to build a standalone package that requires activation. The editor, MCP, and CLI share the activated license for the current Windows user. Use a staged runtime with `cryptography` installed in `python/Lib/site-packages`. The builder verifies that this runtime supports Ed25519 before packaging.
+
+```powershell
+python -m pip install cryptography
+python desktop/issue_license.py init NEW_PRIVATE_DIRECTORY
+python -m pip install --target RUNTIME_PATH/python/Lib/site-packages cryptography
+python desktop/build_portable.py --root . --runtime RUNTIME_PATH --out DataKyFX-Commercial.exe --license-public-key NEW_PRIVATE_DIRECTORY/license-public.key
+python desktop/issue_license.py issue NEW_PRIVATE_DIRECTORY/license-signing.pem
+```
+
+The seller sends the resulting `DKFX1.…` code after purchase. The customer pastes it into the editor’s activation screen. Issue a time-limited license with `--expires YYYY-MM-DD`. Keep the encrypted signing key outside the repository and customer packages. Compatible application updates preserve the public key in the installation.
+
+Offline activation supports manual distribution. Codes can be shared and cannot be revoked remotely. The public edition’s source remains available on GitHub. Payment and automated license delivery are separate integrations.

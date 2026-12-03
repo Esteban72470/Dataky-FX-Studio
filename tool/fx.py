@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fx_modules  # noqa: E402
 import fx_tools  # noqa: E402
+from fx_license import License  # noqa: E402
 from fx_schema import ValidationError  # noqa: E402
 from fx_builder import load_recipe  # noqa: E402
 
@@ -144,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        License().require()
         if args.command == "artistry":
             data = json.loads(Path(args.request).read_text(encoding="utf-8-sig")) if args.request else {}
             show(fx_agent_tools.perform(args.action, data))

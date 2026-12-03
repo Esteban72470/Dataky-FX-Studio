@@ -97,6 +97,23 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(state["status"], "available")
         self.assertIn("checked_at", state)
 
+    def test_commercial_update_requires_activation_files(self):
+        marker = self.root / "license-public.key"
+        marker.write_bytes(b"commercial-public-key")
+        incompatible = Github()
+        result = updater.run(self.root, apply=True, fetch=incompatible)
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(len(incompatible.calls), 2)
+        self.assert_original()
+
+        files = {name: b"activation component" for name in updater.LICENSE_FILES}
+        files.update({"version.json": b'{"version":"1.1.0"}', "tool/fx_update.py": b"updater",
+                      "Dataky FX Studio.exe": b"desktop"})
+        update = Github(files=files)
+        result = updater.run(self.root, apply=True, fetch=update, rebuild=lambda *_: None)
+        self.assertEqual(result["status"], "updated", result)
+        self.assertEqual(marker.read_bytes(), b"commercial-public-key")
+
     def test_apply_commits_verified_code_and_rebuilds_from_local_data(self):
         github = Github()
 

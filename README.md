@@ -1,6 +1,15 @@
 # Dataky FX Studio
 
-Dataky FX Studio is a local editor for composing, animating, and exporting Roblox visual effects. It includes an offline catalogue of Roblox textures, beams, and meshes.
+Dataky FX Studio gives AI assistants the tools to **build, inspect, and refine Roblox VFX**, then export an editable effect to Studio. It includes a local editor and an offline catalogue of Roblox textures, beams, and meshes.
+
+## What an AI assistant can do with Dataky FX Studio
+
+1. **Find assets** on visual contact sheets with Roblox IDs.
+2. **Build an effect** as an editable recipe with layers, timing, and animation curves.
+3. **Review and revise** by comparing frames and variants, and check issues such as visible Beam joins before export.
+4. **Export** native Roblox instances as `.rbxmx` or Lua and check the result in Studio.
+
+[Connect an MCP client](CLAUDE.md) · [Build a Windows edition with activation](desktop/README.md#offline-activation)
 
 ## Get started
 
