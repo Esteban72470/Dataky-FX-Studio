@@ -127,7 +127,7 @@ class ReleaseAssets(unittest.TestCase):
 
     def test_public_full_package_excludes_tracked_and_untracked_personal_data(self):
         files = portable.selected_files(self.root, self.runtime, False)
-        self.assertIn("editor/projects/enuma-elish-rupture.json", files)
+        self.assertNotIn("editor/projects/enuma-elish-rupture.json", files)
         self.assertIn("_runtime/python/pythonw.exe", files)
         for name in ["editor/projects/dataky-impact.json", "editor/snapshots/private.png",
                      "editor/local_ai/catalog.json", "editor/local_ai/untracked.json", "editor/artistry/private.json",
