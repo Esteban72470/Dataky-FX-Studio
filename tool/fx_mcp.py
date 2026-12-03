@@ -2,8 +2,8 @@
 
 Il donne à Claude les outils de l’atelier : chercher des textures en les voyant,
 assembler des briques, valider, rendre l’effet en images, comparer des variantes,
-enregistrer et exporter vers Roblox. Bibliothèque standard seulement ; les rendus
-utilisent Node.js et Playwright (tool/fx_render.cjs).
+enregistrer et exporter vers Roblox. L’édition avec activation utilise cryptography.
+Les rendus utilisent Node.js et Playwright (tool/fx_render.cjs).
 
     python tool/fx_mcp.py                          lancé par le client MCP
     python tool/fx_mcp.py --install-claude-desktop ajoute le serveur à Claude Desktop
@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fx_modules  # noqa: E402
 import fx_tools  # noqa: E402
 import fx_agent_tools  # noqa: E402
+from fx_license import License  # noqa: E402
 from fx_schema import SCHEMA, ValidationError  # noqa: E402
 
 VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"]
@@ -31,7 +32,9 @@ INSTRUCTIONS = """Dataky FX Studio crée des effets visuels Roblox (ParticleEmit
 Méthode : 1) search_assets pour VOIR les textures candidates (planche avec IDs) ; 2) compose_effect avec des briques (flash, sparks, shockwave,
 smoke, slash, arc, swipe, fire, charge, orb) pour une base solide, ou écrire la recette à la main (get_schema) ; 3) render_effect et REGARDER
 les images (mannequin de 5 studs pour l’échelle) ; corriger et recommencer ; comparer des variantes en passant plusieurs projets ;
-4) save_effect puis export_effect (rbxmx à glisser dans Studio). Pièges : la courbe d’un Beam suit +X d’Attachment0 et -X d’Attachment1 ;
+4) validate_effect, corriger les alertes, puis save_effect et export_effect (rbxmx à glisser dans Studio).
+Pour un ruban continu, utiliser un seul Beam natif (bloc arc avec control_points pour une Bézier personnalisée).
+La courbe d’un Beam suit +X d’Attachment0 et -X d’Attachment1 ;
 l’axe vertical d’une texture de Beam suit sa longueur ; Transparency doit finir à 1 pour éviter les disparitions sèches ; les instants de
 timing doivent tenir dans duration ; Orientation et Axis/SecondaryAxis d’un Attachment s’excluent. guide donne le détail."""
 GUIDE = (Path(__file__).resolve().parent.parent / "CLAUDE.md")
@@ -236,6 +239,7 @@ def handle(message: dict[str, Any]) -> dict[str, Any] | None:
     if method == "tools/call":
         params = message.get("params") or {}
         try:
+            License().require()
             content = call(params.get("name", ""), params.get("arguments") or {})
             return {"jsonrpc": "2.0", "id": ident, "result": {"content": content, "isError": False}}
         except (ValidationError, fx_tools.ToolError, ValueError, KeyError, TypeError, OSError) as error:

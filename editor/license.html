@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activation · DataKy FX Studio</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101117; color: #f1f0f8; }
+    body { box-sizing: border-box; margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 28rem); }
+    h1 { margin: 0 0 0.6rem; font-size: clamp(1.75rem, 5vw, 2.4rem); }
+    p { color: #c2c2d0; line-height: 1.55; }
+    label { display: block; margin: 1.5rem 0 0.5rem; }
+    input, button { box-sizing: border-box; width: 100%; padding: 0.85rem; border-radius: 0.6rem; font: inherit; }
+    input { border: 1px solid #6c6d83; background: #181a24; color: inherit; }
+    button { margin-top: 1rem; border: 0; background: #b6a4ff; color: #151125; font-weight: 650; cursor: pointer; }
+    :focus-visible { outline: 2px solid #d5caff; outline-offset: 3px; }
+    #message { color: #ffb6ba; min-height: 3rem; }
+  </style>
+  <script defer src="/license.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Activer DataKy FX Studio</h1>
+    <p>Collez la clé reçue avec votre achat pour ouvrir l’éditeur et utiliser les outils MCP.</p>
+    <form method="post" action="/api/license">
+      <label for="key">Clé d’activation</label>
+      <input id="key" type="password" maxlength="2048" placeholder="DKFX1.…" spellcheck="false" autocomplete="off" required>
+      <button type="submit">Activer</button>
+    </form>
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>

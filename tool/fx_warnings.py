@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 import struct
 import zlib
+from collections import defaultdict
 
 if __package__:
     from .fx_grid_overrides import read_grid_overrides
@@ -146,6 +147,43 @@ def covered_intervals(target, covering):
     return True
 
 
+def beam_join_warnings(project):
+    defaults = CLASSES["Beam"]["properties"]
+    starts, ends = defaultdict(list), defaultdict(list)
+    for node in project["nodes"]:
+        if node["class"] != "Beam":
+            continue
+        props = node["properties"]
+        if props.get("Attachment0") and props.get("Attachment1"):
+            starts[props["Attachment0"]].append(node)
+            ends[props["Attachment1"]].append(node)
+    for attachment, successors in starts.items():
+        predecessors = ends.get(attachment, [])
+        if len(successors) != 1 or len(predecessors) != 1:
+            continue
+        outgoing, incoming = successors[0], predecessors[0]
+        if incoming is outgoing:
+            continue
+        a = {key: incoming["properties"].get(key, spec["default"]) for key, spec in defaults.items()}
+        b = {key: outgoing["properties"].get(key, spec["default"]) for key, spec in defaults.items()}
+        issues = []
+        if abs(a["Width1"] - b["Width0"]) > 0.01:
+            issues.append("largeur Width1/Width0")
+        if abs(points(a["Transparency"])[-1][1] - points(b["Transparency"])[0][1]) > 0.01:
+            issues.append("transparence aux extrémités")
+        if points(a["Color"])[-1][1] != points(b["Color"])[0][1]:
+            issues.append("couleur aux extrémités")
+        if a["CurveSize1"] * b["CurveSize0"] < 0:
+            issues.append("sens opposé des tangentes")
+        if a["Texture"] or b["Texture"]:
+            issues.append("motif de texture échantillonné séparément")
+        if issues:
+            yield {"node": outgoing["id"], "previous_node": incoming["id"], "attachment": attachment,
+                   "code": "beam_join", "level": "warning",
+                   "message": "Raccord Beam potentiellement visible (" + ", ".join(issues) +
+                              "). Pour un arc continu, composez un seul Beam avec arc/control_points ; sinon vérifiez le raccord dans Roblox Studio."}
+
+
 def validation_warnings(project, *, assets=None, stats_loader=texture_stats, include_infos=False, grid_overrides=None):
     if assets is None:
         if __package__:
@@ -153,7 +191,7 @@ def validation_warnings(project, *, assets=None, stats_loader=texture_stats, inc
         else:
             from fx_tools import catalog
         assets = {str(item.get("asset_id")): item for item in catalog("textures")}
-    warnings, estimated_textures = [], set()
+    warnings, estimated_textures = list(beam_join_warnings(project)), set()
     if grid_overrides is None:
         try:
             grid_overrides = read_grid_overrides()

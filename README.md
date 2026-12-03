@@ -1,6 +1,15 @@
-# Dataky FX Studio
+# DataKy FX Studio
 
-Un atelier local pour composer, animer et exporter des effets Roblox. Sur Windows, double-cliquez sur **Dataky FX Studio.exe** pour ouvrir l'éditeur dans une fenêtre d'application, sans terminal. Un raccourci peut être placé sur le Bureau. Le lanceur utilise Python 3 et Edge, Chrome ou Brave déjà installés ; aucun modèle local ni clé API n'est nécessaire. [Fonctionnement du lanceur Windows](desktop/README.md).
+DataKy FX Studio donne à un assistant IA les outils pour **créer, regarder et corriger des VFX Roblox**, puis livrer un effet éditable dans Studio. Le serveur MCP relie le catalogue visuel, le moteur d’aperçu et les exports natifs au même projet.
+
+1. **Chercher** les textures, Beams et meshes sur des planches annotées avec leurs IDs Roblox.
+2. **Composer** une recette éditable avec ses couches, ses courbes et sa timeline.
+3. **Vérifier** plusieurs instants et comparer des variantes avant l’export. La validation signale notamment les raccords de Beams susceptibles de rester visibles dans Studio.
+4. **Exporter** en `.rbxmx` ou en Lua, puis contrôler le rendu natif dans Roblox Studio.
+
+[Installer la version Windows](https://github.com/Esteban72470/Dataky-FX-Studio/releases/latest) · [Connecter un assistant MCP](CLAUDE.md) · [Ouvrir l’atelier et créer une édition avec activation](desktop/README.md)
+
+Le paquet Windows complet inclut les composants de l’atelier et vérifie les mises à jour GitHub Releases au démarrage. Pour ouvrir l’éditeur depuis les sources, double-cliquez sur **Dataky FX Studio.exe** à la racine.
 
 **DATAKY_FX_STUDIO.bat** reste disponible pour ouvrir l'éditeur dans le navigateur avec son serveur visible.
 

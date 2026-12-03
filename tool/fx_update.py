@@ -37,6 +37,7 @@ MAX_EXPANDED = 64 * 1024 * 1024
 MAX_FILE = 16 * 1024 * 1024
 MAX_FILES = 1024
 REQUIRED_FILES = {"version.json", "tool/fx_update.py", "Dataky FX Studio.exe"}
+LICENSE_FILES = {"tool/fx_license.py", "editor/license.html", "editor/license.js"}
 ALLOWED_HOSTS = {"api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 SHA256 = re.compile(r"[0-9a-fA-F]{64}\Z")
@@ -231,6 +232,8 @@ def check_release(root, fetch=fetch_bytes):
     if remaining <= 0:
         raise NetworkUnavailable("La vérification de mise à jour a dépassé son délai.")
     manifest = validate_manifest(_json(fetch(manifest_asset["browser_download_url"], 512 * 1024, min(5, remaining))), version)
+    if (root / "license-public.key").is_file() and not LICENSE_FILES.issubset(manifest["files"]):
+        raise UpdateError("Cette mise à jour ne prend pas en charge l’activation de cette édition.")
     if archive_asset.get("size") != manifest["bytes"]:
         raise UpdateError("La taille publiée ne correspond pas à la mise à jour.")
     digest = archive_asset.get("digest")

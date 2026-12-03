@@ -1,8 +1,8 @@
-# Dataky FX Studio · guide pour Claude
+# DataKy FX Studio · guide MCP
 
 ## Moteur artistique de cette copie locale
 
-Lire `PREMIERE_ETAPE.md`. Commencer par `artistry_schema` et planifier les
+Commencer par `artistry_schema` et planifier les
 couches/phases avec `plan_effect`. `animate_procedural` et `edit_effect_batch`
 construisent des pistes natives réutilisables. `search_art_assets` exploite les
 observations vérifiées ; les attributs visuels inconnus restent inconnus.
@@ -38,6 +38,18 @@ Ce dépôt crée des effets visuels Roblox (VFX) décrits par une **recette JSON
    `python tool/fx.py validate recette.json`, puis `python tool/fx.py save recette.json` (visible dans l’atelier), puis `python tool/fx.py export recette.json --format rbxmx`. Le `.rbxmx` se glisse dans Studio et `require(workspace.NomDuModèle.DatakyFX).play()` joue l’effet. Avec `--format lua`, on obtient un ModuleScript autonome qui construit lui-même l’effet.
 
 Une recette peut être un fichier JSON ou l’ID d’un projet de `editor/projects/`. Les mêmes outils existent en MCP : `python tool/fx_mcp.py`, configuré dans `.mcp.json` pour Claude Code. `INSTALLER_CLAUDE_DESKTOP.bat` l’ajoute à Claude Desktop.
+
+Pour brancher un autre client MCP, sélectionnez **stdio** et passez le chemin de `tool/fx_mcp.py` en argument de Python. Dans le paquet Windows complet, utilisez le Python inclus à `_runtime/python/python.exe`. Une édition avec activation se déverrouille dans l’éditeur Windows avant les premiers appels MCP.
+
+### Créer un Beam continu
+
+Pour un ruban qui tient sur une courbe cubique, utilisez un seul Beam natif. Donnez au bloc `arc` les quatre points locaux `[départ, contrôle1, contrôle2, arrivée]` pour orienter le faisceau et régler ses deux tangentes.
+
+```json
+{"name":"Arc continu","blocks":[{"block":"arc","position":[0,3,0],"control_points":[[-4,0,0],[-4,5,0],[1,-3,0],[4,0,0]]}]}
+```
+
+`validate_effect` peut signaler un `beam_join` pour deux Beams dont la jonction utilise le même Attachment. Si la forme exige plusieurs courbes, utilisez le même Attachment au raccord, orientez leurs tangentes dans la même direction, alignez `Width1` avec `Width0` et comparez la couleur et l’opacité aux deux extrémités. Avec une texture, chaque Beam échantillonne son propre motif. Testez le raccord depuis la caméra de jeu après l’import. [API Beam de Roblox](https://create.roblox.com/docs/reference/engine/classes/Beam)
 
 ## Tester à la main dans le mode Libre
 

@@ -96,6 +96,24 @@ class ReleaseAssets(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differs"):
             update.build_update(self.root, self.base / "out", "1.2.4")
 
+    def test_commercial_portable_selection_only_embeds_the_public_key(self):
+        private_key = self.root / "license-signing.pem"
+        marker = self.root / "license-public.key"
+        requested = self.base / "public.key"
+        self.tracked.update({"license-signing.pem", "license-public.key", "desktop/issue_license.py"})
+        self.write(private_key, "private")
+        self.write(marker, "stray key")
+        self.write(requested, "a" * 32)
+        self.write(self.root / "desktop/issue_license.py", "seller tooling")
+        plain = portable.selected_files(self.root, self.runtime, False)
+        licensed = portable.selected_files(self.root, self.runtime, False, requested)
+        self.assertNotIn("license-public.key", plain)
+        self.assertEqual(licensed["license-public.key"], requested)
+        for excluded in ("license-signing.pem", "desktop/issue_license.py", "editor/projects/dataky-impact.json"):
+            self.assertNotIn(excluded, licensed)
+        with self.assertRaisesRegex(ValueError, "personal"):
+            portable.selected_files(self.root, self.runtime, True, requested)
+
     def test_large_update_leaves_no_publishable_partial_assets(self):
         output = self.base / "out"
         with mock.patch.object(update, "MAX_ARCHIVE_BYTES", 1):

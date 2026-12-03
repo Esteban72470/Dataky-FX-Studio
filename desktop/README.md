@@ -21,3 +21,19 @@ Si l’atelier est déjà ouvert pour cette copie, la mise à jour attend le pro
 Lors du premier lancement d’un nouveau fichier complet, les fichiers personnels absents sont recopiés depuis la précédente copie préparée, en privilégiant celle qui est ouverte. Aucun fichier existant ni original n’est remplacé. Cette recopie n’est pas exécutée pendant `--self-test`.
 
 L’option `--include-user-data` ajoute les projets et médias personnels présents dans cette copie au fichier complet. Le paquet personnel préparé pour le propriétaire reste local ; seuls les sources du constructeur et le petit lanceur sont versionnés dans le dépôt.
+
+## Édition avec activation hors ligne
+
+L’option `--license-public-key CHEMIN_PUBLIC` ajoute l’activation au paquet Windows. L’éditeur, les appels MCP et le CLI utilisent la même activation pour le compte Windows. Préparez une copie du runtime avec `cryptography` dans `python/Lib/site-packages`. Le constructeur teste Ed25519 avant de créer le paquet. Sa version doit être au moins celle de la dernière release publique.
+
+```powershell
+python -m pip install cryptography
+python desktop/issue_license.py init CHEMIN_NOUVEAU_DOSSIER_PRIVE
+python -m pip install --target CHEMIN_RUNTIME/python/Lib/site-packages cryptography
+python desktop/build_portable.py --root . --runtime CHEMIN_RUNTIME --out DataKyFX-Edition-Commerciale.exe --license-public-key CHEMIN_NOUVEAU_DOSSIER_PRIVE/license-public.key
+python desktop/issue_license.py issue CHEMIN_NOUVEAU_DOSSIER_PRIVE/license-signing.pem
+```
+
+Le vendeur envoie le code `DKFX1.…` après achat. Le client le colle dans l’écran d’activation de l’éditeur. Pour une licence à durée limitée, ajoutez `--expires AAAA-MM-JJ` lors de l’émission. Conservez la clé privée chiffrée hors du dépôt et des paquets clients. La clé publique reste dans le paquet entre deux mises à jour.
+
+Cette édition convient à une distribution manuelle. Une clé hors ligne peut être partagée et sa révocation immédiate est impossible. Le code de l’édition publique reste disponible sur GitHub. Les paiements et l’émission automatique relèvent d’un service distinct.
